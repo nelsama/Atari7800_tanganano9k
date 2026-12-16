@@ -1,0 +1,15 @@
+# BIOS, ROMs, bitstreams and the reference clone must not be published
+build/
+ref/
+*.fs
+*.a78
+*.rom
+src/board/bios.hex
+src/board/rom_cfg.vh
+src/board/menu.hex
+impl/gwsynthesis/
+impl/pnr/
+impl/temp/
+*.gprj.user
+src/board/test_rom.hex
+__pycache__/

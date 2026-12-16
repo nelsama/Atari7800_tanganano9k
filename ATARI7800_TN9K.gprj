@@ -1,0 +1,40 @@
+<?xml version="1" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1NR-9C" pn="GW1NR-LV9QN88PC6/I5">gw1nr9c-004</Device>
+    <FileList>
+        <File path="src/mister/6502/mos6502_pkg.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/6502/mos6502_alu.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/6502/mos6502_decode.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/6502/mos6502_dp.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/6502/mos6502_ctl.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/6502/mos6502.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/6502/sally.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Maria/DMA.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Maria/control.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Maria/line_ram.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Maria/video_sync.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Maria/maria.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/TIA.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/RIOT/M6532.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/cache_ram.v" type="file.verilog" enable="1"/>
+        <File path="src/a7800/a7800_glue.sv" type="file.verilog" enable="1"/>
+        <File path="src/a7800/a7800_sys.sv" type="file.verilog" enable="1"/>
+        <File path="src/board/a7800_hdmi.v" type="file.verilog" enable="1"/>
+        <File path="src/board/a7800_psport.v" type="file.verilog" enable="1"/>
+        <File path="src/board/a7800_top.v" type="file.verilog" enable="1"/>
+        <File path="src/board/hdmi_audio.v" type="file.verilog" enable="1"/>
+        <File path="src/board/a7800_core.sv" type="file.verilog" enable="1"/>
+        <File path="src/board/hdmi/clk_27x5.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/board/hdmi/hdmi_phy.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/board/hdmi/hdmi_tx.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/board/hdmi/tmds_encoder_2.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/memory/psram_chan.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/board/a7800_spi.v" type="file.verilog" enable="1"/>
+        <File path="src/board/a7800_uart.v" type="file.verilog" enable="1"/>
+        <File path="src/board/a7800_tn9k.cst" type="file.cst" enable="1"/>
+        <File path="src/board/a7800_tn9k.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>
