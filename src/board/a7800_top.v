@@ -6,7 +6,7 @@
 // UART (USB of the board, 115200 8N1): see a7800_uart.v.
 // Holding joy_btn2 while releasing reset boots through the BIOS (LED 3 lit while held).
 // LEDs: 0 locked to the HDMI raster, 1 heartbeat, 2 any button, 4 SD copy;
-// 5 lit in the menu.
+// 5 lit in the menu. PAL games (header) switch the HDMI to 720x576p50.
 module a7800_top(
   input        clk27,
   input        btn_s1_n, btn_s2_n, btn_start1, btn_credit,
@@ -77,7 +77,7 @@ module a7800_top(
     s2_menu <= &s2d;
   end
 
-  wire        lb_we, line_t, line_f, locked, menu, sd_busy;
+  wire        lb_we, line_t, line_f, locked, menu, sd_busy, pal, pal_tx;
   wire [9:0]  lb_addr;
   wire [7:0]  lb_data;
   wire [15:0] sample;
@@ -89,7 +89,7 @@ module a7800_top(
   a7800_core u_core(.clk(clk), .reset(reset), .line_t(line_t), .line_f(line_f),
     .PAin(PAin), .PBin(PBin), .idump(idump), .ilatch(ilatch), .bios_req(fire2),
     .lb_we(lb_we), .lb_addr(lb_addr), .lb_data(lb_data), .sample(sample),
-    .locked(locked), .to_menu(s2_menu | umenu), .menu(menu), .sd_busy(sd_busy),
+    .locked(locked), .pal(pal), .to_menu(s2_menu | umenu), .menu(menu), .sd_busy(sd_busy),
     .sd_sck(sd_sck), .sd_cmd(sd_cmd), .sd_cs(sd_cs), .sd_dat0(sd_dat0), .t0(t0), .we0(we0), .a0(a0), .d0(d0), .w0(w0));
 
   a7800_psport u_p0(.memclk(memclk), .memclk_p(memclk_p), .resetn(lock_s), .t(t0), .we(we0),
@@ -104,8 +104,8 @@ module a7800_top(
   wire [7:0] r, g, b;
   wire hs, vs, de;
   wire [9:0] h_tx, v_tx;
-  a7800_hdmi u_v2h(.clk(clk), .we(lb_we), .waddr(lb_addr), .wdata(lb_data),
-    .clk_pix(clk_pix), .line_t(line_t), .line_f(line_f), .h_tx(h_tx), .v_tx(v_tx),
+  a7800_hdmi u_v2h(.clk(clk), .we(lb_we), .waddr(lb_addr), .wdata(lb_data), .pal(pal),
+    .clk_pix(clk_pix), .line_t(line_t), .line_f(line_f), .pal_tx(pal_tx), .h_tx(h_tx), .v_tx(v_tx),
     .r(r), .g(g), .b(b), .hs(hs), .vs(vs), .de(de));
 
   // HDMI with 48 kHz audio
@@ -113,7 +113,7 @@ module a7800_top(
   wire [15:0] haudio;
   wire [9:0]  q0, q1, q2;
   hdmi_audio u_haud(.clk(clk), .sample(sample), .audio_req(audio_req), .audio(haudio));
-  hdmi_tx u_tx(.clk(clk_pix), .h_cnt(h_tx), .v_cnt(v_tx), .hs(hs), .vs(vs), .de(de),
+  hdmi_tx u_tx(.clk(clk_pix), .h_cnt(h_tx), .v_cnt(v_tx), .pal(pal_tx), .hs(hs), .vs(vs), .de(de),
     .rgb({r, g, b}), .audio_req(audio_req), .audio(haudio), .q0(q0), .q1(q1), .q2(q2));
   hdmi_phy u_phy(.clk_27(clk27), .clk_pixel(clk_pix), .q0(q0), .q1(q1), .q2(q2),
     .tmds_c0_p(tmds_d_p[0]), .tmds_c0_n(tmds_d_n[0]),

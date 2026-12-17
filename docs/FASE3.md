@@ -28,7 +28,22 @@ LEDs: 0 enganchado al raster, 1 latido, 2 botón pulsado, 4 copiando desde la SD
 | Con POKEY | arrancan, sin el sonido del POKEY |
 | Con RAM en el cartucho, Activision, Absolute | no: "MAPPER NOT SUPPORTED" |
 
-El modo 2600 no existe. Las versiones PAL (Europe) corren a la velocidad NTSC; usar las USA.
+El modo 2600 no existe.
+
+## PAL
+
+El byte de región de la cabecera `.a78` decide el modo al cargar el juego (sin cabecera: NTSC). En PAL:
+
+| | NTSC | PAL |
+|---|---|---|
+| Líneas de la consola | 263 | 313 |
+| HDMI | 720x480, 858 x 526, 59,83 Hz | 720x576, 864 x 626, 49,92 Hz |
+| Líneas mostradas | 240 de 242 | 288 de 292 |
+| Paleta | NWARM | PWARM (de Atari7800_MiSTer) |
+
+La tele cambia de modo al arrancar un juego PAL y vuelve a 480p al volver al menú. Con BIOS solo se usa
+la NTSC: los juegos PAL arrancan sin BIOS. En la simulación (`Centipede (Europe)`) llegan 313 líneas por
+cuadro, sin líneas atrasadas.
 
 ## Cómo funciona
 

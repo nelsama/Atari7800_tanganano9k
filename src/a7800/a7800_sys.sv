@@ -10,6 +10,7 @@ module a7800_sys (
 	input  logic        ce,
 
 	// cartridge: address is valid while cart_rd; data must follow the address
+	input  logic        pal,        // 313 lines, PAL palette (stable during reset)
 	input  logic        use_bios,   // boot through the BIOS; stable during reset
 	output logic        bios_sel,
 	output logic        cart_wr,     // one clk: the CPU writes cart_dout to cart_ab
@@ -136,7 +137,7 @@ module a7800_sys (
 	maria maria_inst (
 		.ce(ce || effective_reset), .mclk0, .mclk1, .tia_clk_x2,
 		.AB_in(AB), .AB_out(maria_AB_out), .drive_AB(maria_drive_AB),
-		.hide_border(1'b1), .bypass_bios(!use_bios), .PAL(1'b0),
+		.hide_border(1'b1), .bypass_bios(!use_bios), .PAL(pal),
 		.d_in(DB), .DB_out(maria_DB_out), .DB_out_oe(maria_DB_oe),
 		.reset(effective_reset), .clk_sys,
 		.pclk0(pclk0_m), .pclk1(pclk1_m), .pclk2(pclk0),

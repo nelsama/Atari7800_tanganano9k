@@ -13,6 +13,7 @@
 #define MAPPER   IO(0x4008)
 #define BMASK    IO(0x4009)
 #define LAUNCH   IO(0x400A)
+#define REGION   IO(0x400B)
 // console
 #define INPTCTRL IO(0x01)
 #define INPT0    IO(0x08)
@@ -154,7 +155,10 @@ static void mark(u8 row, u8 sel) {            // a line of the list
 void progress(u16 k, u16 total) {
   static u8 done;
   u8 n = (u8)(((u32)k * 24) / total);
-  if (k == 0) done = 0;
+  if (k == 0) {
+    done = 0;
+    if (rom_pal) at(4, 16, "PAL GAME - 50 HZ");
+  }
   while (done < n) { cell(4 + done, 14); put('='); ++done; }
 }
 static const char *const msgs[] = {"", "NO SD CARD", "SD READ ERROR", "NOT FAT32", "BAD SIZE", "MAPPER NOT SUPPORTED"};
@@ -177,6 +181,7 @@ static void launch(void) {
   CTRL = 0x60;                // display off
   MAPPER = rom_mapper;
   BMASK = rom_mask;
+  REGION = rom_pal;
   LAUNCH = 0;
   for (;;) ;
 }

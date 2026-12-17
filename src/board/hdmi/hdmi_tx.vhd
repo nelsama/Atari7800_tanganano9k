@@ -28,6 +28,7 @@ entity hdmi_tx is
         clk     : in  std_logic;                      -- 27 MHz
         h_cnt   : in  unsigned(9 downto 0);
         v_cnt   : in  unsigned(9 downto 0);
+        pal     : in  std_logic := '0';             -- 720x576p50 (864 x 626) instead of 720x480p (858 x 526)
         hs      : in  std_logic;
         vs      : in  std_logic;
         de      : in  std_logic;
@@ -41,7 +42,7 @@ end entity;
 architecture rtl of hdmi_tx is
 
     type b9x32_t is array (0 to 31) of std_logic_vector(8 downto 0);
-    type rom_t   is array (0 to 159) of std_logic_vector(8 downto 0);
+    type rom_t   is array (0 to 191) of std_logic_vector(8 downto 0);
     type bytes_t is array (natural range <>) of std_logic_vector(7 downto 0);
 
     -- un bit por el BCH (x^8 + x^7 + x^6 + 1, LSB primero)
@@ -112,6 +113,13 @@ architecture rtl of hdmi_tx is
          x"00", x"00", x"00", x"00", x"00", x"00", x"00",
          x"00", x"00", x"00", x"00", x"00", x"00", x"00",
          x"00", x"00", x"00", x"00", x"00", x"00", x"00"));
+    -- AVI for 576p50: VIC 17 -> PB0 = BB - 0F = AC
+    constant AVI_P : b9x32_t := mk_packet(
+        (x"82", x"02", x"0D"),
+        (x"AC", x"12", x"18", x"88", x"11", x"00", x"00",
+         x"00", x"00", x"00", x"00", x"00", x"00", x"00",
+         x"00", x"00", x"00", x"00", x"00", x"00", x"00",
+         x"00", x"00", x"00", x"00", x"00", x"00", x"00"));
     -- Audio InfoFrame: 2 canales.  suma 84+01+0A+01 = 90 -> PB0 = 70
     constant AIF : b9x32_t := mk_packet(
         (x"84", x"01", x"0A"),
@@ -141,6 +149,7 @@ architecture rtl of hdmi_tx is
             r(64 + i) := AVI(i);
             r(96 + i) := AIF(i);
             r(128 + i) := GCP(i);
+            r(160 + i) := AVI_P(i);
         end loop;
         return r;
     end function;
@@ -195,6 +204,7 @@ architecture rtl of hdmi_tx is
     signal pend  : unsigned(1 downto 0);
     signal endh  : unsigned(1 downto 0) := (others => '0');   -- guarda de salida
     signal pre   : std_logic;
+    signal v_a1, v_last, v_vs, h_vp : unsigned(9 downto 0);
     signal gin   : std_logic;
 
     signal sub   : std_logic_vector(55 downto 0);
@@ -242,9 +252,14 @@ begin
     pend <= "10" when cnt >= 2 else cnt(1 downto 0);
     typ  <= stat when pos(6 downto 5) = 0 else "000";
     pre  <= '1' when h_cnt >= 728 and h_cnt <= 735 else '0';
+    -- frame geometry of the mode
+    v_a1   <= to_unsigned(575, 10) when pal = '1' else to_unsigned(479, 10);  -- last line before the last active one
+    v_last <= to_unsigned(625, 10) when pal = '1' else to_unsigned(525, 10);
+    v_vs   <= to_unsigned(581, 10) when pal = '1' else to_unsigned(489, 10);  -- line where VSYNC starts
+    h_vp   <= to_unsigned(854, 10) when pal = '1' else to_unsigned(848, 10);  -- video preamble
     gin  <= '1' when h_cnt = 736 or h_cnt = 737 else '0';
 
-    process (h_cnt, v_cnt, pre, gin, isl, endh, npk)
+    process (h_cnt, v_cnt, pre, gin, isl, endh, npk, v_a1, v_last, h_vp)
     begin
         m0 <= "000";
         if FULL then
@@ -254,10 +269,10 @@ begin
                 m0 <= "010";
             elsif isl = '1' then
                 m0 <= "011";
-            elsif v_cnt < 479 or v_cnt = 525 then   -- 526-line frame (263 machine lines)
-                if h_cnt >= 848 and h_cnt <= 855 then
+            elsif v_cnt < v_a1 or v_cnt = v_last then   -- 526 / 626 line frame (263 / 313 machine lines)
+                if h_cnt >= h_vp and h_cnt <= h_vp + 7 then
                     m0 <= "100";
-                elsif h_cnt = 856 or h_cnt = 857 then
+                elsif h_cnt = h_vp + 8 or h_cnt = h_vp + 9 then
                     m0 <= "101";
                 end if;
             end if;
@@ -277,13 +292,13 @@ begin
                 if v_cnt(4 downto 0) = 0 then
                     stat <= "001";
                     npk  <= pend + 1;
-                elsif v_cnt = 10 or v_cnt = 490 then
+                elsif v_cnt = 10 or v_cnt = v_vs + 1 then
                     stat <= "010";
                     npk  <= pend + 1;
-                elsif v_cnt = 11 or v_cnt = 491 then
+                elsif v_cnt = 11 or v_cnt = v_vs + 2 then
                     stat <= "011";
                     npk  <= pend + 1;
-                elsif v_cnt = 489 then           -- justo tras el flanco de VSYNC (737)
+                elsif v_cnt = v_vs then           -- justo tras el flanco de VSYNC (737)
                     stat <= "100";
                     npk  <= pend + 1;
                 else
@@ -334,7 +349,7 @@ begin
     pr  <= parity(smp) xor csr;
     sub <= pr & csr & "00" & pl & csl & "00" & smp & x"00" & smp & x"00";
 
-    process (pos, typ, sub, ecc, frame)
+    process (pos, typ, sub, ecc, frame, pal)
         variable w : std_logic_vector(8 downto 0);
         variable i : integer range 0 to 31;
     begin
@@ -342,6 +357,9 @@ begin
         w := (others => '0');
         if typ <= 4 then
             w := ROM(to_integer(typ & pos(4 downto 0)));
+            if typ = 2 and pal = '1' then
+                w := ROM(160 + to_integer(pos(4 downto 0)));
+            end if;
         end if;
         if typ = 0 then
             -- cabecera de la ROM; solo el subpaquete 0 lleva datos

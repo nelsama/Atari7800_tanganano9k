@@ -16,6 +16,7 @@
 //   8 W mapper: 0 flat, 1 SuperGame, 2 SuperGame with a fixed bank at $4000 (144 KB)
 //   9 W bank mask
 //   A W leave the menu: reset and run the game
+//   B W bit 0 = 1: the game is PAL (313 lines, 50 Hz; the HDMI mode follows)
 //
 // The cartridge is in PSRAM behind an 8 KB direct-mapped cache of 16-bit words. SALLY
 // samples the bus half a CPU cycle after the address, which the PSRAM alone cannot
@@ -46,6 +47,7 @@ module a7800_core (
 
 	output logic [15:0] sample,        // unsigned audio
 	output logic        locked,
+	output logic        pal,           // the game's region (NTSC in the menu)
 
 	// PSRAM die 0: a change of t0 starts an access
 	output logic        t0,
@@ -69,7 +71,7 @@ module a7800_core (
 	logic       wait_line = 0, pending = 0, pending_f = 0, lock_ok = 0;
 	logic [8:0] line = 0;                // visible line of the console, 0 = first
 	wire        line_start = hb_d && !hblank;
-	wire        need_frame = !vblank && line == 9'd1;
+	wire        need_frame = !vblank && line == (pal ? 9'd2 : 9'd1);   // first line shown (see a7800_hdmi)
 
 	logic       con_reset = 1'b1;
 	wire        run = !wait_line;
@@ -161,7 +163,9 @@ module a7800_core (
 		bios_q <= bios_rom[cart_ab[11:0]];
 		if (reset) bios_on <= bios_req && `HAS_BIOS;
 	end
-	wire use_bios = bios_on && !menu;
+	logic pal_game = 0;
+	assign pal = pal_game && !menu;
+	wire use_bios = bios_on && !menu && !pal_game;     // the PAL BIOS is not included
 
 	// --- loader registers and SD ---------------------------------------------------
 	wire         reg_w = cart_wr && menu && cart_ab[15:14] == 2'b01;
@@ -192,6 +196,7 @@ module a7800_core (
 				4'h8: mapper <= cart_dout[1:0];
 				4'h9: bmask <= cart_dout[3:0];
 				4'hA: launch <= 1;
+				4'hB: pal_game <= cart_dout[0];
 				default: ;
 			endcase
 			// SuperGame: a write to $8000-$BFFF selects the 16 KB bank seen there
@@ -271,7 +276,7 @@ module a7800_core (
 	a7800_sys sys (
 		.clk_sys(clk), .reset(con_reset), .ce(ce),
 		.cart_ab, .cart_rd, .cart_cs, .cart_data,
-		.use_bios, .bios_sel, .bios_data(bios_q), .cart_wr, .cart_dout,
+		.pal, .use_bios, .bios_sel, .bios_data(bios_q), .cart_wr, .cart_dout,
 		.yc, .ce_pix, .hblank, .vblank, .hsync(), .vsync(),
 		.audv0, .audv1,
 		.PAin, .PBin, .idump, .ilatch

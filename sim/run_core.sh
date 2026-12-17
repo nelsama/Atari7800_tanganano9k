@@ -18,5 +18,5 @@ if [ "${SKIP_BUILD:-0}" = 0 ]; then
     ./*.cpp $V/verilated.cpp $V/verilated_threads.cpp)
 fi
 rm -f "$O"/*.ppm
-"$O/tb.exe" "${1:-12}" "$W/build/core" "$W/src/board/palette.hex"
+"$O/tb.exe" "${1:-12}" "$W/build/core" "$W/src/board/palette.hex" "$W/src/board/palette_pal.hex"
 for f in "$O"/*.ppm; do py -I "$W/sim/topng.py" "$(cygpath -w "$f")" "$(cygpath -w "${f%.ppm}.png")"; done

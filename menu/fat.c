@@ -207,7 +207,7 @@ void pg_test(void) { pg_known = 0; }         // forget the page table
 #endif
 
 // --- loader -----------------------------------------------------------------
-u8 rom_mapper, rom_mask;
+u8 rom_mapper, rom_mask, rom_pal;
 
 static u8 has_header(void) {
   static const char tag[] = "ATARI7800";
@@ -230,9 +230,11 @@ u8 fat_load(u32 cl, u32 size) {
   if (!sector(cur_lba)) return 0;
   skip = 0;
   flags = 0;
+  rom_pal = 0;
   if (has_header()) {
     skip = 128;
     flags = ((u16)buf[53] << 8) | buf[54];
+    rom_pal = buf[57] & 1;
   }
   rom = size - skip;
   // not supported: cartridge RAM, Activision, Absolute
