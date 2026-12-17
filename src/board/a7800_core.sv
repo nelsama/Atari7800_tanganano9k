@@ -17,6 +17,7 @@
 //   9 W bank mask
 //   A W leave the menu: reset and run the game
 //   C W POKEY: bit 0 at $4000, bit 1 at $0450, bit 2 ROM at $4000 too
+//   D W bit 0 = 1: 16 KB of cartridge RAM at $4000 (SuperGame RAM)
 //   B W bit 0 = 1: the game is PAL (313 lines, 50 Hz; the HDMI mode follows)
 //
 // The cartridge is in PSRAM behind an 8 KB direct-mapped cache of 16-bit words. SALLY
@@ -165,6 +166,7 @@ module a7800_core (
 		if (reset) bios_on <= bios_req && `HAS_BIOS;
 	end
 	logic [2:0] pokey_game = 0;
+	logic ram_game = 0;
 	logic pal_game = 0;
 	assign pal = pal_game && !menu;
 	wire use_bios = bios_on && !menu && !pal_game;     // the PAL BIOS is not included
@@ -200,6 +202,7 @@ module a7800_core (
 				4'hA: launch <= 1;
 				4'hB: pal_game <= cart_dout[0];
 				4'hC: pokey_game <= cart_dout[2:0];
+				4'hD: ram_game <= cart_dout[0];
 				default: ;
 			endcase
 			// SuperGame: a write to $8000-$BFFF selects the 16 KB bank seen there
@@ -220,9 +223,11 @@ module a7800_core (
 
 	// --- cartridge cache and PSRAM port ---------------------------------------------
 	logic [15:0] ab_q = 0;
-	logic [15:0] cdata [0:4095];          // index ab[12:1]
+	logic  [7:0] cdata_lo [0:4095];       // index ab[12:1]
+	logic  [7:0] cdata_hi [0:4095];
 	logic  [5:0] ctag  [0:4095];          // {valid, PSRAM address 17:13}
-	logic [15:0] word_q;
+	logic  [7:0] lo_q, hi_q;
+	wire  [15:0] word_q = {hi_q, lo_q};
 	logic  [5:0] tag_q;
 	logic  [2:0] busy = 0;
 	logic [17:0] req_a;
@@ -239,15 +244,23 @@ module a7800_core (
 			2'b10:   b = mapper == 2'd2 ? bank + 4'd1 : bank;
 			default: b = mapper == 2'd2 ? bmask + 4'd1 : bmask;
 		endcase
-		map = mapper == 2'd0 ? {2'b00, a} : {b, a[13:0]};
+		if (ram_game && a[15:14] == 2'b01) map = {4'b1111, a[13:0]};      // cartridge RAM: top 16 KB of the 256 KB
+		else map = mapper == 2'd0 ? {2'b00, a} : {b, a[13:0]};
 	endfunction
 	wire [17:0] phys = map(ab_q);
 
 	always_ff @(posedge clk) begin
-		if (fill) cdata[req_a[12:1]] <= w0;
+		if (fill) begin
+			cdata_lo[req_a[12:1]] <= w0[7:0];
+			cdata_hi[req_a[12:1]] <= w0[15:8];
+		end else if (ram_wr && hit) begin        // write hit: the cache takes the byte too
+			if (cart_ab[0]) cdata_hi[cart_ab[12:1]] <= cart_dout;
+			else            cdata_lo[cart_ab[12:1]] <= cart_dout;
+		end
 		if (menu)      ctag[clr] <= 6'd0;
 		else if (fill) ctag[req_a[12:1]] <= {1'b1, req_a[17:13]};
-		word_q <= cdata[cart_ab[12:1]];
+		lo_q   <= cdata_lo[cart_ab[12:1]];
+		hi_q   <= cdata_hi[cart_ab[12:1]];
 		tag_q  <= ctag[cart_ab[12:1]];
 		ab_q   <= cart_ab;
 	end
@@ -255,7 +268,13 @@ module a7800_core (
 	// cartridge space, the console reading
 	wire want = !menu && cart_cs && cart_ab[15:14] != 2'b00 && !con_reset;
 	wire hit  = cart_ab == ab_q && tag_q == {1'b1, phys[17:13]};
-	assign mem_ready = !want || hit;
+	// a write to the cartridge RAM goes through the cache (it is hit, mem_ready sees to that) and
+	// is queued for the PSRAM
+	wire ram_wr = cart_wr && !menu && ram_game && cart_ab[15:14] == 2'b01;
+	logic        pw_valid = 0;
+	logic [17:0] pw_a;
+	logic  [7:0] pw_d;
+	assign mem_ready = (!want || hit) && !pw_valid;
 	wire [7:0] cart_data = !menu ? (cart_ab[0] ? word_q[15:8] : word_q[7:0])
 		: cart_ab[15:14] == 2'b11 ? menu_q : reg_q;
 
@@ -264,8 +283,13 @@ module a7800_core (
 	always_ff @(posedge clk) begin
 		refill <= busy == 3'd1;
 		if (busy != 0) busy <= busy - 3'd1;
+		if (ram_wr && hit) begin pw_valid <= 1'b1; pw_a <= phys; pw_d <= cart_dout; end
 		if (dma_wr) begin
 			t0 <= !t0; we0 <= 1'b1; a0 <= dma_a; d0 <= dma_d;
+		end else if (pw_valid && busy == 0 && !refill && !(ram_wr && hit)) begin
+			t0 <= !t0; we0 <= 1'b1; a0 <= {4'd0, pw_a}; d0 <= pw_d;
+			busy <= 3'd6;
+			pw_valid <= 1'b0;
 		end else if (busy == 0 && !refill && want && cart_ab == ab_q && !hit) begin
 			t0 <= !t0; we0 <= 1'b0;
 			a0 <= {4'd0, phys[17:1], 1'b0};

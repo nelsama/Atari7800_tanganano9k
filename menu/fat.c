@@ -207,7 +207,7 @@ void pg_test(void) { pg_known = 0; }         // forget the page table
 #endif
 
 // --- loader -----------------------------------------------------------------
-u8 rom_mapper, rom_mask, rom_pal, rom_pokey;
+u8 rom_mapper, rom_mask, rom_pal, rom_pokey, rom_ram;
 
 static u8 has_header(void) {
   static const char tag[] = "ATARI7800";
@@ -232,16 +232,19 @@ u8 fat_load(u32 cl, u32 size) {
   flags = 0;
   rom_pal = 0;
   rom_pokey = 0;
+  rom_ram = 0;
   if (has_header()) {
     skip = 128;
     flags = ((u16)buf[53] << 8) | buf[54];
     rom_pal = buf[57] & 1;
+    rom_ram = (u8)((flags >> 2) & 1);
     rom_pokey = (u8)((flags & 1) | ((flags >> 5) & 2) | ((flags >> 1) & 4));
   }
   rom = size - skip;
-  // not supported: cartridge RAM, Activision, Absolute
+  // not supported: banked or mirrored RAM, Activision, Absolute
   fat_err = E_MAPPER;
-  if (flags & 0xFF04) return 0;
+  if (flags & 0xFFA0) return 0;
+  if (rom_ram && !(flags & 0x02)) return 0;
   if ((flags & 0x02) || rom > 0xC000UL) {
     fat_err = E_SIZE;
     if (rom & 0x3FFF) return 0;
