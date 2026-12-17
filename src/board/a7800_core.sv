@@ -13,7 +13,8 @@
 //   1 W bit 0 CS (1 = high), bit 1 fast clock     R bit 7 SPI / copy busy
 //   2 3 4 W PSRAM byte address, low / mid / high
 //   5 W copy 512 SPI bytes to PSRAM; the address increments
-//   8 W mapper: 0 flat, 1 SuperGame, 2 SuperGame with a fixed bank at $4000 (144 KB)
+//   8 W mapper: 0 flat, 1 SuperGame, 2 SuperGame with a fixed bank at $4000 (144 KB),
+//             3 Activision (128 KB, 8 KB banks), 4 Absolute (64 KB)
 //   9 W bank mask
 //   A W leave the menu: reset and run the game
 //   C W POKEY: bit 0 at $4000, bit 1 at $0450, bit 2 ROM at $4000 too
@@ -177,7 +178,7 @@ module a7800_core (
 	logic  [7:0] spi_tx = 8'hFF, dma_d;
 	logic  [9:0] dcnt;
 	logic [21:0] dma_a;
-	logic  [1:0] mapper = 0;
+	logic  [2:0] mapper = 0;
 	logic  [3:0] bmask = 0, bank = 0;
 	logic        spi_busy, spi_done;
 	logic  [7:0] spi_rx;
@@ -197,7 +198,7 @@ module a7800_core (
 				4'h3: dma_a[15:8] <= cart_dout;
 				4'h4: dma_a[21:16] <= cart_dout[5:0];
 				4'h5: begin dma <= 1; dcnt <= 0; spi_tx <= 8'hFF; spi_go <= 1; end
-				4'h8: mapper <= cart_dout[1:0];
+				4'h8: mapper <= cart_dout[2:0];
 				4'h9: bmask <= cart_dout[3:0];
 				4'hA: launch <= 1;
 				4'hB: pal_game <= cart_dout[0];
@@ -206,7 +207,15 @@ module a7800_core (
 				default: ;
 			endcase
 			// SuperGame: a write to $8000-$BFFF selects the 16 KB bank seen there
-			if (cart_wr && !menu && mapper != 0 && cart_ab[15:14] == 2'b10) bank <= cart_dout[3:0] & bmask;
+			if (cart_wr && !menu) begin
+				if (mapper == 3'd1 || mapper == 3'd2) begin
+					if (cart_ab[15:14] == 2'b10) bank <= cart_dout[3:0] & bmask;     // SuperGame: write to $8000-$BFFF
+				end else if (mapper == 3'd3) begin
+					if (cart_ab[15:4] == 12'hFF8) bank <= {1'b0, cart_ab[2:0]};      // Activision: write to $FF80-$FF8F
+				end else if (mapper == 3'd4) begin
+					if (cart_ab[15]) bank <= {2'b00, cart_dout[1:0]};                // Absolute: write to $8000-$FFFF
+				end
+			end
 			if (dma && spi_done) begin
 				dma_wr <= 1; dma_d <= spi_rx;
 				dcnt <= dcnt + 10'd1;
@@ -240,12 +249,23 @@ module a7800_core (
 	function automatic [17:0] map(input [15:0] a);
 		logic [3:0] b;
 		case (a[15:14])
-			2'b01:   b = mapper == 2'd2 ? 4'd0 : bmask - 4'd1;
-			2'b10:   b = mapper == 2'd2 ? bank + 4'd1 : bank;
-			default: b = mapper == 2'd2 ? bmask + 4'd1 : bmask;
+			2'b01:   b = mapper == 3'd2 ? 4'd0 : bmask - 4'd1;
+			2'b10:   b = mapper == 3'd2 ? bank + 4'd1 : bank;
+			default: b = mapper == 3'd2 ? bmask + 4'd1 : bmask;
 		endcase
 		if (ram_game && a[15:14] == 2'b01) map = {4'b1111, a[13:0]};      // cartridge RAM: top 16 KB of the 256 KB
-		else map = mapper == 2'd0 ? {2'b00, a} : {b, a[13:0]};
+		else if (mapper == 3'd3) begin                               // Activision: 8 KB windows
+			case (a[15:13])
+				3'b010:  map = {1'b0, 4'd13, a[12:0]};
+				3'b011:  map = {1'b0, 4'd12, a[12:0]};
+				3'b100:  map = {1'b0, 4'd15, a[12:0]};
+				3'b101:  map = {1'b0, bank[2:0], 1'b0, a[12:0]};
+				3'b110:  map = {1'b0, bank[2:0], 1'b1, a[12:0]};
+				default: map = {1'b0, 4'd14, a[12:0]};
+			endcase
+		end else if (mapper == 3'd4)                                 // Absolute: bit 1 of the register picks the bank at $4000
+			map = {a[15:14] == 2'b01 ? {3'b000, bank[1]} : {2'b00, a[15:14] == 2'b10 ? 2'd2 : 2'd3}, a[13:0]};
+		else map = mapper == 3'd0 ? {2'b00, a} : {b, a[13:0]};
 	endfunction
 	wire [17:0] phys = map(ab_q);
 

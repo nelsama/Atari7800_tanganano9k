@@ -243,9 +243,15 @@ u8 fat_load(u32 cl, u32 size) {
   rom = size - skip;
   // not supported: banked or mirrored RAM, Activision, Absolute
   fat_err = E_MAPPER;
-  if (flags & 0xFFA0) return 0;
+  if (flags & 0xFCA0) return 0;
   if (rom_ram && !(flags & 0x02)) return 0;
-  if ((flags & 0x02) || rom > 0xC000UL) {
+  if (flags & 0x0300) {                       // Activision: 128 KB, Absolute: 64 KB
+    fat_err = E_SIZE;
+    if (rom != ((flags & 0x0100) ? 0x20000UL : 0x10000UL)) return 0;
+    rom_mapper = (flags & 0x0100) ? 3 : 4;
+    rom_mask = 0;
+    addr = 0;
+  } else if ((flags & 0x02) || rom > 0xC000UL) {
     fat_err = E_SIZE;
     if (rom & 0x3FFF) return 0;
     banks = (u8)(rom >> 14);
