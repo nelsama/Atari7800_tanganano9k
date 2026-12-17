@@ -20,6 +20,20 @@
         <File path="src/mister/TIA.sv" type="file.verilog" enable="1"/>
         <File path="src/mister/RIOT/M6532.sv" type="file.verilog" enable="1"/>
         <File path="src/mister/cache_ram.v" type="file.verilog" enable="1"/>
+        <File path="src/mister/Pokey/pokey_cells.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Pokey/pokey_clkdiv.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Pokey/pokey_clkgen.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Pokey/pokey_poly.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Pokey/pokey_chan.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Pokey/pokey_audio.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Pokey/pokey_mixer.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Pokey/pokey_irq.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Pokey/pokey_kbd.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Pokey/pokey_pots.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Pokey/pokey_serial.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Pokey/pokey_bus.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Pokey/pokey.sv" type="file.verilog" enable="1"/>
+        <File path="src/mister/Pokey/pokey_adapter.sv" type="file.verilog" enable="1"/>
         <File path="src/a7800/a7800_glue.sv" type="file.verilog" enable="1"/>
         <File path="src/a7800/a7800_sys.sv" type="file.verilog" enable="1"/>
         <File path="src/board/a7800_hdmi.v" type="file.verilog" enable="1"/>

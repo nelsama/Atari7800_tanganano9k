@@ -14,6 +14,7 @@
 #define BMASK    IO(0x4009)
 #define LAUNCH   IO(0x400A)
 #define REGION   IO(0x400B)
+#define POKEYCFG IO(0x400C)
 // console
 #define INPTCTRL IO(0x01)
 #define INPT0    IO(0x08)
@@ -182,6 +183,7 @@ static void launch(void) {
   MAPPER = rom_mapper;
   BMASK = rom_mask;
   REGION = rom_pal;
+  POKEYCFG = rom_pokey;
   LAUNCH = 0;
   for (;;) ;
 }

@@ -16,6 +16,7 @@
 //   8 W mapper: 0 flat, 1 SuperGame, 2 SuperGame with a fixed bank at $4000 (144 KB)
 //   9 W bank mask
 //   A W leave the menu: reset and run the game
+//   C W POKEY: bit 0 at $4000, bit 1 at $0450, bit 2 ROM at $4000 too
 //   B W bit 0 = 1: the game is PAL (313 lines, 50 Hz; the HDMI mode follows)
 //
 // The cartridge is in PSRAM behind an 8 KB direct-mapped cache of 16-bit words. SALLY
@@ -163,6 +164,7 @@ module a7800_core (
 		bios_q <= bios_rom[cart_ab[11:0]];
 		if (reset) bios_on <= bios_req && `HAS_BIOS;
 	end
+	logic [2:0] pokey_game = 0;
 	logic pal_game = 0;
 	assign pal = pal_game && !menu;
 	wire use_bios = bios_on && !menu && !pal_game;     // the PAL BIOS is not included
@@ -197,6 +199,7 @@ module a7800_core (
 				4'h9: bmask <= cart_dout[3:0];
 				4'hA: launch <= 1;
 				4'hB: pal_game <= cart_dout[0];
+				4'hC: pokey_game <= cart_dout[2:0];
 				default: ;
 			endcase
 			// SuperGame: a write to $8000-$BFFF selects the 16 KB bank seen there
@@ -273,10 +276,11 @@ module a7800_core (
 
 	// --- console ---------------------------------------------------------------
 	logic [3:0] audv0, audv1;
+	logic [15:0] pokey_aud;
 	a7800_sys sys (
 		.clk_sys(clk), .reset(con_reset), .ce(ce),
 		.cart_ab, .cart_rd, .cart_cs, .cart_data,
-		.pal, .use_bios, .bios_sel, .bios_data(bios_q), .cart_wr, .cart_dout,
+		.pal, .pokey_cfg(menu ? 3'd0 : pokey_game), .pokey_aud, .use_bios, .bios_sel, .bios_data(bios_q), .cart_wr, .cart_dout,
 		.yc, .ce_pix, .hblank, .vblank, .hsync(), .vsync(),
 		.audv0, .audv1,
 		.PAin, .PBin, .idump, .ilatch
@@ -296,5 +300,11 @@ module a7800_core (
 		lut[28] = 16'h7B95; lut[29] = 16'h7DD3; lut[30] = 16'h7FFF; lut[31] = 16'h7FFF;
 	end
 	wire [4:0] aud_index = {1'b0, audv0} + {1'b0, audv1};
-	always_ff @(posedge clk) sample <= lut[aud_index];
+	logic [15:0] tia_s;
+	logic [16:0] mix;
+	always_ff @(posedge clk) begin
+		tia_s <= lut[aud_index];
+		mix <= {1'b0, tia_s} + {1'b0, pokey_aud};
+		sample <= mix[16] ? 16'hFFFF : mix[15:0];
+	end
 endmodule

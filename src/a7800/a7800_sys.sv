@@ -1,7 +1,7 @@
 // a7800_sys.sv : slim Atari 7800 console: MARIA, SALLY, TIA, RIOT and 4 KB RAM.
 // The bus wiring follows Atari7800_MiSTer rtl/top.sv (MIT License, Copyright (c)
 // 2019-2026 Jamie Blanks), without the BIOS, the 2600 cartridge mappers, the ARM,
-// POKEY and the other sound chips. 7800 mode only; the BIOS ROM is outside (use_bios, bios_sel, bios_data).
+// and the other sound chips (POKEY is in). 7800 mode only; the BIOS ROM is outside (use_bios, bios_sel, bios_data).
 //
 // clk_sys is the 14.318 MHz master (NTSC). "ce" stops the whole console (raster lock).
 module a7800_sys (
@@ -11,6 +11,8 @@ module a7800_sys (
 
 	// cartridge: address is valid while cart_rd; data must follow the address
 	input  logic        pal,        // 313 lines, PAL palette (stable during reset)
+	input  logic  [2:0] pokey_cfg,  // 0: POKEY at $4000-$7FFF, 1: at $0450, 2: $4000 also holds ROM (writes only)
+	output logic [15:0] pokey_aud,
 	input  logic        use_bios,   // boot through the BIOS; stable during reset
 	output logic        bios_sel,
 	output logic        cart_wr,     // one clk: the CPU writes cart_dout to cart_ab
@@ -94,8 +96,13 @@ module a7800_sys (
 	assign bios_sel = !bios_en_b && AB[15];
 	assign cart_wr = cs_none && !RW && pclk0;
 	assign cart_dout = write_DB;
-	assign cart_cs = cs_none && !bios_sel;
-	assign cart_rd = cs_none && !bios_sel && RW && mclk1;
+	// POKEY in the cartridge: a window at $4000-$7FFF and/or at $0450-$045F
+	wire pk_4000 = pokey_cfg[0] && AB[15:14] == 2'b01;
+	wire pk_450  = pokey_cfg[1] && AB[15:4] == 12'h045;
+	wire pokey_cs = cs_none && !bios_sel && (pk_4000 || pk_450);
+	wire pokey_rd = pokey_cs && !(pk_4000 && pokey_cfg[2]);      // ROM and POKEY share $4000: POKEY only takes writes
+	assign cart_cs = cs_none && !bios_sel && !(pokey_cs && pokey_rd);
+	assign cart_rd = cart_cs && RW && mclk1;
 
 	always_ff @(posedge clk_sys) begin
 		open_bus <= DB;
@@ -119,6 +126,7 @@ module a7800_sys (
 			if (cs_riot)  read_DB = (riot_DB_out  & riot_DB_oe)  | (open_bus & ~riot_DB_oe);
 			if (cs_maria) read_DB = (maria_DB_out & maria_DB_oe) | (open_bus & ~maria_DB_oe);
 			if (cs_none && AB >= 16'h4000) read_DB = bios_sel ? bios_data : cart_data;
+			if (pokey_rd) read_DB = pokey_dout;
 		end
 	end
 
@@ -180,6 +188,17 @@ module a7800_sys (
 		.video_ce(), .vblank(), .hblank(), .hgap(), .vsync(), .hsync(), .row(), .column(),
 		.phi1_in(pclk1), .cart_ce(), .decomb(1'b0), .is_pal(), .stabilize(1'b0), .is_f1(),
 		.paddle_read(i_read)
+	);
+
+	logic [7:0] pokey_dout;
+	pokey_adapter pokey_inst (
+		.CLK(clk_sys), .PHI1_EN(pclk1), .PHI2_EN(pclk0),
+		.ADDR(AB[3:0]), .DATA_IN(write_DB), .WR_EN(!RW && pokey_cs), .RESET_N(!effective_reset),
+		.keyboard_scan_enable(1'b0), .keyboard_scan(), .keyboard_response(2'b11),
+		.POT_IN(8'h00), .SIO_IN1(1'b1), .SIO_IN2(1'b1), .SIO_IN3(1'b1),
+		.DATA_OUT(pokey_dout), .CHANNEL_0_OUT(), .CHANNEL_1_OUT(), .CHANNEL_2_OUT(), .CHANNEL_3_OUT(),
+		.AUD(pokey_aud), .IRQ_N_OUT(), .SIO_OUT1(), .SIO_OUT2(), .SIO_OUT3(),
+		.SIO_CLOCKIN_IN(1'b1), .SIO_CLOCKIN_OUT(), .SIO_CLOCKIN_OE(), .SIO_CLOCKOUT(), .POT_RESET()
 	);
 
 	logic [7:0] PAout, PBout;

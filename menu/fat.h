@@ -19,7 +19,7 @@ extern entry_t list[LIST_N];
 #endif
 extern u16 list_page;
 extern u8 fat_err, list_len, list_more;
-extern u8 rom_mapper, rom_mask, rom_pal;       // for the core, set by fat_load
+extern u8 rom_mapper, rom_mask, rom_pal, rom_pokey;       // for the core, set by fat_load
 u8 fat_mount(void);
 u8 fat_list(u32 dir, u16 page);       // dir 0 = root; list_page = page shown
 u8 fat_load(u32 cl, u32 size);

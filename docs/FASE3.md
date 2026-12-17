@@ -25,7 +25,7 @@ LEDs: 0 enganchado al raster, 1 latido, 2 botón pulsado, 4 copiando desde la SD
 |---|---|
 | Planos hasta 48 KB | sí |
 | SuperGame 128 KB y 144 KB (también 256 KB, sin probar) | sí |
-| Con POKEY | arrancan, sin el sonido del POKEY |
+| Con POKEY en `$4000` o `$0450` (Ballblazer, Commando Europe, Sentinel) | sí, con sonido (POKEY de Atari7800_MiSTer mezclado con el TIA); sin segundo POKEY ni interrupciones del POKEY |
 | Con RAM en el cartucho, Activision, Absolute | no: "MAPPER NOT SUPPORTED" |
 
 El modo 2600 no existe.

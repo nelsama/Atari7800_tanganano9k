@@ -20,7 +20,7 @@ cat "$OUT/bios_cfg.vh" >> "$W/src/board/rom_cfg.vh"
   echo "set_device GW1NR-LV9QN88PC6/I5 -device_version C"
   for f in 6502/mos6502_pkg.sv 6502/mos6502_alu.sv 6502/mos6502_decode.sv 6502/mos6502_dp.sv 6502/mos6502_ctl.sv \
            6502/mos6502.sv 6502/sally.sv Maria/DMA.sv Maria/control.sv Maria/line_ram.sv Maria/video_sync.sv \
-           Maria/maria.sv TIA.sv RIOT/M6532.sv cache_ram.v; do echo "add_file -type verilog {$M/$f}"; done
+           Maria/maria.sv TIA.sv RIOT/M6532.sv cache_ram.v Pokey/pokey_cells.sv Pokey/pokey_clkdiv.sv Pokey/pokey_clkgen.sv Pokey/pokey_poly.sv Pokey/pokey_chan.sv Pokey/pokey_audio.sv Pokey/pokey_mixer.sv Pokey/pokey_irq.sv Pokey/pokey_kbd.sv Pokey/pokey_pots.sv Pokey/pokey_serial.sv Pokey/pokey_bus.sv Pokey/pokey.sv Pokey/pokey_adapter.sv; do echo "add_file -type verilog {$M/$f}"; done
   echo "add_file -type verilog {$W/src/a7800/a7800_glue.sv}"
   echo "add_file -type verilog {$W/src/a7800/a7800_sys.sv}"
   echo "set_option -verilog_std sysv2017"
