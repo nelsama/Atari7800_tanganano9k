@@ -195,13 +195,19 @@ static u8 depth, sel;
 static u32 dir;
 static u16 page;
 
-static void title(void) { at(2, 1, "  TANG NANO 9K  ATARI 7800"); }
+// Subirla en cada release (releases/README.md y la etiqueta de git).
+#define VERSION "1.0.0"
+
+static void title(void) {
+  at(2, 1, "  TANG NANO 9K  ATARI 7800");
+  at(4, 2, "VERSION " VERSION);
+}
 
 static void fail(void) {
   cls();
   title();
   at(4, 10, msgs[fat_err]);
-  at(4, 13, "PRESS 1");
+  at(4, 13, "PRESS B");
   do { vblank(); readpad(); } while (!(pad_new & 0x10));
 }
 
@@ -213,7 +219,10 @@ static void draw(void) {
   for (i = 0; i < list_len; ++i) mark(i, i == sel ? 8 : 0);
   if (page) at(2, 21, "< LEFT");
   if (list_more) at(23, 21, "RIGHT >");
-  at(2, 22, "1 OPEN   2 BACK");
+  // ayuda del mando Genesis (src/board/a7800_pad.v)
+  at(2, 20, "B OPEN   C BACK");
+  at(2, 22, "A=UP START=RESET Y=SEL Z=PAUSE");
+  at(2, 23, "X=MENU   Y+Z 2S=EXIT");
 }
 static void move(u8 n) {
   mark(sel, 0);

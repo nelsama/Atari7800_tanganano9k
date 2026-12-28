@@ -38,6 +38,8 @@
         <File path="src/a7800/a7800_sys.sv" type="file.verilog" enable="1"/>
         <File path="src/board/a7800_hdmi.v" type="file.verilog" enable="1"/>
         <File path="src/board/a7800_psport.v" type="file.verilog" enable="1"/>
+        <File path="src/board/genesis_pad.v" type="file.verilog" enable="1"/>
+        <File path="src/board/a7800_pad.v" type="file.verilog" enable="1"/>
         <File path="src/board/a7800_top.v" type="file.verilog" enable="1"/>
         <File path="src/board/hdmi_audio.v" type="file.verilog" enable="1"/>
         <File path="src/board/a7800_core.sv" type="file.verilog" enable="1"/>

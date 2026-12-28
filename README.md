@@ -45,22 +45,30 @@ La BIOS **no se incluye** en el repositorio. Sin ella los juegos arrancan igual.
 BIOS=/ruta/a/7800.u7 bash tools/build.sh pnr
 ```
 
-Mantén pulsado el botón 2 del mando al soltar S1 para arrancar con ella (solo juegos NTSC). El bitstream resultante
+Mantén pulsado el botón 2 (C) del mando al soltar S1 para arrancar con ella (solo juegos NTSC). El bitstream resultante
 contiene la BIOS: no lo publiques.
 
 ## Uso
 
 Copia los `.a78` a una SD FAT32 (con carpetas si quieres). Al encender aparece el menú.
 
-| Control | Acción |
-|---|---|
-| arriba / abajo | mueve el cursor |
-| izquierda / derecha | página anterior / siguiente |
-| botón 1 | abre carpeta o carga el juego |
-| botón 2 | vuelve a la carpeta anterior |
-| S1 | reinicio del sistema |
-| S2 | vuelve al menú |
-| pin 85 / pin 86 | Select / Reset de la consola |
+Mando Sega Genesis de 6 botones en un DB9 (SELECT en el pin 41), o joystick Atari.
+
+| Genesis | En el menú | En el juego |
+|---|---|---|
+| Cruceta | mover el cursor y cambiar de página | joystick |
+| B | abrir carpeta o juego | botón 1 |
+| C | carpeta anterior | botón 2 |
+| A | — | saltar (igual que arriba) |
+| Start | abrir | Reset de la consola (o pin 86) |
+| Y | — | Select (o pin 85) |
+| Z | — | Pause |
+| X (0,4 s) | — | volver al menú |
+| Y + Z (2 s) | salir del core | salir del core |
+| S2 | — | menú; 2 s: salir del core |
+| S1 | reinicio | reinicio |
+
+Salir del core: la FPGA arranca de nuevo desde la flash interna.
 
 UART 115200 8N1 (USB de la placa): `wasd`/flechas, espacio/`z`/Enter = botón 1, `x`/Backspace = botón 2,
 `o` Select, `r` Reset, `p` Pausa, `m` menú, `?` ayuda. Dificultad fija B/B, TV en color, un solo jugador.
